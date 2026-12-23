@@ -22,7 +22,7 @@ python3 -m http.server 8000
 | Телефон, имейл, Viber, WhatsApp, адрес на картата | `js/config.js`; същите номера са и в `index.html` |
 | Цени в калкулатора | `js/prices.js`; същите цени ги има и в плановете и въпросите в `index.html` |
 | Цветове, шрифтове, разстояния | началото на `css/base.css` |
-| 3D сцена и прозорец | `js/stage/` |
+| 3D сцена | `js/stage/`: `scene.js` камерата и чистенето, `carpet.js` килимът, `knots.js` шарката му, `sweep.js` пътят на екстрактора |
 | Снимки | `assets/img/galeriya/` |
 
 ## Формата за запитване

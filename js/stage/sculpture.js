@@ -1,6 +1,6 @@
 // Знакът от логото като скулптура: полумесец, покрив, дъга, звезди и двата пръстена.
 import * as THREE from '../../vendor/three/three.module.min.js';
-import { MOON_OUTER, MOON_INNER, ARC_TOP, ARC_BOTTOM, ROOF, CHIMNEY, WALL, STARS, UNIT, toWorld } from './shapes.js';
+import { MOON_OUTER, MOON_INNER, ARC_TOP, ARC_BOTTOM, ROOF, CHIMNEY, WALL, WINDOW, STARS, UNIT, toWorld } from './shapes.js';
 
 // Център на целия знак спрямо центъра на прозореца
 export const MARK_CENTER = new THREE.Vector3(0.14, 0.53, 0);
@@ -64,8 +64,9 @@ function rim(points, radius, { closed = false, segments = 8, taper = 0.12 } = {}
   });
 }
 
-function extrude(points, depth, bevel, material) {
+function extrude(points, depth, bevel, material, hole) {
   const shape = new THREE.Shape(points.map(toWorld).map(([x, y]) => new THREE.Vector2(x, y)));
+  if (hole) shape.holes.push(new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))));
   const g = new THREE.ExtrudeGeometry(shape, {
     depth,
     bevelEnabled: bevel > 0,
@@ -133,7 +134,10 @@ export function createSculpture(mat, { detail = 1 } = {}) {
   roof.add(chimney);
   root.add(roof);
 
-  const wall = extrude(WALL, 0.95, 0, mat.wall);
+  // отворът е колкото прозореца: през него камерата влиза в стаята
+  const hw = WINDOW.w / UNIT / 2 + 0.02;
+  const hh = WINDOW.h / UNIT / 2 + 0.02;
+  const wall = extrude(WALL, 0.95, 0, mat.wall, [[-hw, -hh], [-hw, hh], [hw, hh], [hw, -hh]]);
   wall.position.z = -0.96;
   const trim = [[285, 231], [285, 300], [434, 300], [434, 231]].map(toWorld);
   const wallRim = new THREE.Mesh(rim(trim, 0.013, { taper: 1e-6, segments: 6 }), mat.gold);

@@ -100,6 +100,5 @@ export function createMaterials(rich) {
     }),
     // почти цветът на фона: стената се усеща само по златния кант и светлината от прозореца
     wall: new THREE.MeshBasicMaterial({ color: '#020A20', toneMapped: false }),
-    rubber: new THREE.MeshStandardMaterial({ color: '#05070D', roughness: 0.6, metalness: 0, envMapIntensity: 0.4 }),
   };
 }

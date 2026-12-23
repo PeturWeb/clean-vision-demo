@@ -1,9 +1,7 @@
-// Свързва 3D сцената със страницата: зареждане, скрол, мишка, пръст, накланяне и резервни варианти.
+// Свързва 3D сцената със страницата: зареждане, скрол, бутонът за чистене, накланяне и резервни варианти.
 import { gsap, ScrollTrigger } from '../lib/gsap.js';
 import { $, clamp, reducedMotion } from '../lib/env.js';
-import { createFlatWindow } from './fallback.js';
-
-const CITY = 'assets/img/plovdiv-siluet.webp';
+import { createFlatCarpet } from './fallback.js';
 
 /*
   За проба на различни устройства: добавете ?3d= към адреса.
@@ -36,22 +34,28 @@ function firstLevel() {
 export function initStage() {
   const root = $('[data-stage]');
   const demo = $('[data-demo]', root);
-  const glass = $('[data-window]', root);
+  const rug = $('[data-rug]', root);
   const art = $('[data-art]', root);
   const hero = art.closest('.hero');
   const copy = $('.hero__copy', hero);
+  const caption = $('.demo__copy', demo);
   const pin = $('.demo__pin', demo);
   let canvas = $('[data-canvas]', root);
 
-  // --- отчетът под прозореца е общ за трите варианта
+  // --- отчетът и бутонът са общи за трите варианта
   const percent = $('[data-percent]', demo);
   const meter = $('[data-meter]', demo);
+  const button = $('[data-auto]', demo);
+  const LABEL = { dirty: 'Почисти вместо мен', busy: 'Чистим…', clean: 'Покажи отново' };
   const onClean = (share) => {
     percent.textContent = String(Math.round(share * 100));
     meter.style.transform = `scaleX(${share})`;
-    demo.classList.toggle('is-clean', share >= 1);
   };
-  const touched = () => demo.classList.add('is-touched');
+  const onState = (state) => {
+    if (demo.dataset.state === state) return;
+    demo.dataset.state = state;
+    $('span', button).textContent = LABEL[state];
+  };
 
   const showPoster = () => {
     root.classList.add('is-static');
@@ -59,18 +63,20 @@ export function initStage() {
     if (!poster.src.endsWith(poster.dataset.poster)) poster.src = poster.dataset.poster;
   };
 
+  // прозрачен текст не хваща натискания
+  const fade = (el, shown) => {
+    el.style.opacity = shown < 1 ? shown.toFixed(3) : '';
+    el.classList.toggle('is-gone', shown < 0.2);
+  };
+
   function goFlat() {
     showPoster();
-    copy.style.opacity = '';
-    copy.classList.remove('is-gone');
+    fade(copy, 1);
+    fade(caption, 1);
     root.classList.add('no-canvas');
     canvas.remove();
-    const flat = createFlatWindow(glass, { onClean, onTouch: touched });
-    $('[data-auto]', demo).onclick = () => {
-      touched();
-      flat.cleanAll();
-    };
-    $('[data-reset]', demo).onclick = () => flat.reset();
+    const flat = createFlatCarpet(rug, { calm: reducedMotion.matches, onClean, onState });
+    button.onclick = flat.clean;
     ScrollTrigger.refresh();
   }
 
@@ -89,12 +95,12 @@ export function initStage() {
     }
 
     const { createScene } = await import('./scene.js');
-    const scene = await createScene({ canvas, tier: firstLevel(), cityUrl: CITY, onClean });
-    const { state, wiper } = scene;
+    const scene = await createScene({ canvas, tier: firstLevel(), onClean, onState });
+    const { state } = scene;
     const off = new AbortController();
     const on = (target, type, run, options = {}) => target.addEventListener(type, run, { signal: off.signal, ...options });
 
-    // --- размери: DOM елементите казват къде е знакът и къде е стъклото
+    // --- размери: DOM елементите казват къде е знакът и къде е килимът
     let box = { left: 0, top: 0, width: 1, height: 1 };
     const inside = (el, frame) => {
       const a = el.getBoundingClientRect();
@@ -112,7 +118,7 @@ export function initStage() {
         lastH = h;
         scene.resize(w, h);
       }
-      scene.setFrames(inside(art, hero), inside(glass, pin), inside(copy, hero));
+      scene.setFrames(inside(art, hero), inside(rug, pin), inside(copy, hero));
       wake();
     }
     const locate = () => (box = canvas.getBoundingClientRect());
@@ -161,104 +167,31 @@ export function initStage() {
       if (visible) wake();
     });
 
-    // --- скрол: камерата влиза в прозореца
+    // --- скрол: камерата влиза през прозореца
     let travel = null;
     if (calm) {
       state.still = true;
       state.progress = state.shown = 1;
     } else {
-      // Знакът расте и минава зад текста, затова текстът избледнява навреме.
-      // На телефон двете са едно под друго и се срещат по-рано.
+      // Знакът расте и минава зад текста, затова текстът избледнява навреме, а следващият излиза чак в стаята.
+      // На телефон знакът и текстът са един под друг и се срещат по-рано.
       const stacked = window.matchMedia('(max-width: 760px)');
       const go = ({ progress }) => {
         state.progress = progress;
         demo.classList.toggle('is-here', progress > 0.9);
-        const shown = 1 - clamp((progress - (stacked.matches ? 0.1 : 0.32)) / 0.26, 0, 1);
-        copy.style.opacity = shown < 1 ? shown.toFixed(3) : '';
-        copy.classList.toggle('is-gone', shown < 0.2);
+        fade(copy, 1 - clamp((progress - (stacked.matches ? 0.1 : 0.32)) / 0.26, 0, 1));
+        fade(caption, clamp((progress - 0.66) / 0.2, 0, 1));
       };
       travel = ScrollTrigger.create({ trigger: demo, start: 'top bottom', end: 'top top', onUpdate: go, onRefresh: go });
     }
 
     const resizer = new ResizeObserver(measure);
-    [canvas, art, glass, copy].forEach((el) => resizer.observe(el));
+    [canvas, art, rug, copy].forEach((el) => resizer.observe(el));
     measure();
 
-    // --- чистене
-    let held = null;
-    const point = (e) => scene.toGlass(e.clientX - box.left, e.clientY - box.top);
-    const near = (p) => p && p.u > -0.25 && p.u < 1.25 && p.v > -0.25 && p.v < 1.25;
-
-    function takeOver() {
-      scene.stopAuto();
-      touched();
-    }
-
-    function wipeTo(e) {
-      const p = point(e);
-      if (!near(p)) return;
-      const begin = !wiper.active;
-      scene.moveTool(p.u, p.v, wiper.show < 0.1);
-      scene.wipe(p.u, p.v, begin);
-      wiper.active = true;
-      wake();
-    }
-
-    function lift() {
-      wiper.active = false;
-      wiper.last = null;
-    }
-
-    const ready = () => calm || state.shown > 0.9;
-
-    on(glass, 'pointerenter', (e) => {
-      if (e.pointerType !== 'mouse' || !ready()) return;
-      locate();
-      wiper.idle = 1;
-    });
-    on(glass, 'pointerdown', (e) => {
-      if (!ready() || !e.isPrimary) return;
-      locate();
-      held = { id: e.pointerId, x: e.clientX, y: e.clientY, going: e.pointerType === 'mouse' };
-      wiper.idle = 1;
-      if (e.pointerType !== 'mouse') glass.setPointerCapture(e.pointerId);
-    });
-    on(glass, 'pointermove', (e) => {
-      if (!ready()) return;
-      if (e.pointerType === 'mouse') {
-        locate();
-        wiper.idle = 1;
-        takeOver();
-        wipeTo(e);
-        return;
-      }
-      if (!held || held.id !== e.pointerId) return;
-      // изчакваме посоката: движение нагоре или надолу си остава превъртане на страницата
-      if (!held.going) {
-        if (Math.hypot(e.clientX - held.x, e.clientY - held.y) < 5) return;
-        held.going = true;
-        takeOver();
-      }
-      wipeTo(e);
-    });
-    const drop = (e) => {
-      if (e.pointerType === 'mouse' && e.type === 'pointerup') return;
-      held = null;
-      wiper.idle = 0;
-      lift();
-      wake();
-    };
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => on(glass, type, drop));
-
-    $('[data-auto]', demo).onclick = () => {
-      touched();
-      if (state.clean >= 1) scene.reset();
-      scene.autoClean();
-      wake();
-    };
-    $('[data-reset]', demo).onclick = () => {
-      scene.stopAuto();
-      scene.reset();
+    // --- чистене: само от бутона, еднакво на телефон и на компютър
+    button.onclick = () => {
+      scene.clean();
       wake();
     };
 
@@ -318,7 +251,7 @@ export function initStage() {
         trigger: demo,
         start: 'top 4%',
         once: true,
-        onEnter: () => gsap.delayedCall(0.7, () => !demo.classList.contains('is-touched') && scene.hint()),
+        onEnter: () => gsap.delayedCall(0.5, scene.tease),
       });
       off.signal.addEventListener('abort', () => arrive.kill());
     }
@@ -333,8 +266,10 @@ export function initStage() {
       seen.disconnect();
       resizer.disconnect();
       travel?.kill();
+      scene.dispose();
       root.classList.remove('is-live');
       onClean(0);
+      onState('dirty');
       const fresh = canvas.cloneNode(false);
       canvas.replaceWith(fresh);
       canvas = fresh;

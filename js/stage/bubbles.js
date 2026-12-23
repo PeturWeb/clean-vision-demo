@@ -93,7 +93,7 @@ const rnd = (seed) => {
 };
 
 export function createBubbles(count) {
-  const extra = 26; // дребни мехурчета, които излизат от стъклочистачката
+  const extra = 26; // дребната пяна по ръба на екстрактора
   const total = count + extra;
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
@@ -293,7 +293,7 @@ export function createSparks(count) {
   return { points, uniforms, setCount: (n) => g.setDrawRange(0, n) };
 }
 
-// Няколко отделни искри за момента, в който едно стъкло стане чисто
+// Няколко отделни искри за момента, в който килимът стане чист
 export function createGlints(count = 14) {
   const pos = new Float32Array(count * 3);
   const size = new Float32Array(count);
