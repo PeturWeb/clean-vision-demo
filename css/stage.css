@@ -1,0 +1,939 @@
+/* Горно меню, начален екран и прозорецът за чистене */
+
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* фонът на менюто се появява само с прозрачност */
+.top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* не е напълно плътно нарочно: под плътен слой Chrome изрязва края на 3D платното */
+  background: rgb(1 7 23 / 0.996);
+  border-bottom: 1px solid var(--line-soft);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.top.is-solid::before {
+  opacity: 1;
+}
+
+.top__in {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 34px);
+  height: var(--top);
+  padding-inline: var(--edge);
+}
+
+.brand {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  margin-right: auto;
+  text-decoration: none;
+}
+
+.brand img {
+  grid-row: 1 / 3;
+  width: 58px;
+  height: auto;
+}
+
+.brand__name {
+  align-self: end;
+  font: 600 1.5rem/1 var(--serif);
+  font-variant-caps: small-caps;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.brand__sub {
+  align-self: start;
+  margin-top: 3px;
+  color: var(--gold);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.nav ul {
+  display: flex;
+  gap: clamp(14px, 1.7vw, 26px);
+}
+
+.nav a {
+  position: relative;
+  display: block;
+  padding: 12px 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 1px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out);
+}
+
+.nav a[aria-current]::after {
+  transform: scaleX(1);
+}
+
+.top__call {
+  flex: none;
+}
+
+.burger {
+  display: none;
+  position: relative;
+  width: 48px;
+  height: 48px;
+  margin-right: -12px;
+}
+
+.burger i {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 1.5px;
+  background: var(--white);
+}
+
+.burger i:nth-child(1) {
+  top: 17px;
+}
+
+.burger i:nth-child(2) {
+  top: 24px;
+  right: 18px;
+  background: var(--gold);
+}
+
+.burger i:nth-child(3) {
+  top: 31px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 1180px) {
+  .nav {
+    display: none;
+  }
+  .burger {
+    display: block;
+  }
+}
+
+@media (max-width: 760px) {
+  .top__call {
+    display: none;
+  }
+  .brand img {
+    width: 50px;
+  }
+  .brand__name {
+    font-size: 1.375rem;
+  }
+}
+
+/* меню на цял екран: четири стъкла, разделени от златни линии */
+.menu {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--navy);
+  color: var(--white);
+  overflow: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 240ms var(--ease-out);
+}
+
+.menu.is-open {
+  opacity: 1;
+}
+
+.menu__in {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: env(safe-area-inset-top, 0px) var(--pad) calc(28px + var(--safe-b));
+}
+
+.menu__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--top);
+}
+
+.menu__top .brand__name {
+  align-self: center;
+}
+
+.menu__close {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -12px;
+  font-size: 1.25rem;
+}
+
+.menu ul {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+  margin-block: 12px 24px;
+  border: 1px solid var(--line);
+}
+
+.menu li {
+  display: grid;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 300ms var(--ease-out), transform 420ms var(--ease-out);
+  transition-delay: calc(var(--i) * 32ms + 60ms);
+}
+
+.menu.is-open li {
+  opacity: 1;
+  transform: none;
+}
+
+.menu li:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+
+.menu li:nth-child(n + 3) {
+  border-top: 1px solid var(--line);
+}
+
+.menu li a {
+  display: grid;
+  align-items: end;
+  min-height: 84px;
+  padding: 14px 16px;
+  font: 500 1.625rem/1.05 var(--serif);
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.menu li a:active {
+  background: var(--royal);
+}
+
+.menu__foot {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+/* сцената: платното стои залепено, докато началото и прозорецът минават над него */
+.stage {
+  position: relative;
+  overflow-x: clip;
+}
+
+.stage__canvas {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.stage.is-live .stage__canvas {
+  opacity: 1;
+}
+
+.hero {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.hero__copy {
+  position: relative;
+  z-index: 2;
+}
+
+/* избледнелият текст не хваща натискания, но при табулация пак се вижда */
+.hero__copy.is-gone {
+  pointer-events: none;
+}
+
+.hero__copy:focus-within {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+
+.hero__title {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+.hero__title .line {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 0.06em 0.13em 0;
+  margin-bottom: -0.05em;
+}
+
+.hero__title .line > span {
+  display: block;
+}
+
+.hero__lead {
+  color: var(--white);
+}
+
+.hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: 100%;
+  padding-block: 8px;
+  color: var(--white);
+  font-size: 1rem;
+  text-decoration: none;
+}
+
+.rating b {
+  font: 600 1.625rem/1 var(--serif);
+  font-variant-numeric: lining-nums;
+}
+
+.rating__text {
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.3em;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 3px;
+  color: var(--gold);
+}
+
+.stars svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hero__art {
+  position: absolute;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+}
+
+.hero__sketch {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1;
+  opacity: 0.4;
+  transition: opacity 500ms ease;
+}
+
+.stage.is-live .hero__sketch {
+  opacity: 0;
+}
+
+.stage.is-static .hero__sketch {
+  display: none;
+}
+
+.hero__poster {
+  display: none;
+}
+
+/* знакът в картинката има поле наоколо, затова тя е по-голяма от мястото си и се стопява в краищата */
+.hero__poster,
+.hero__plain {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  max-width: none;
+  object-fit: contain;
+  -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent 99%);
+  mask-image: radial-gradient(closest-side, #000 86%, transparent 99%);
+}
+
+.stage.is-static .hero__poster {
+  display: block;
+}
+
+html:not(.js) .hero__sketch {
+  display: none;
+}
+
+.hero__cue {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  color: var(--white);
+  font-size: 0.9375rem;
+  text-decoration: none;
+  translate: -50% 0;
+}
+
+.hero__cue.is-gone,
+.tilt-ask.is-gone {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease, visibility 0s 200ms;
+}
+
+.hero__cue::after {
+  content: "";
+  width: 1px;
+  height: 30px;
+  background: linear-gradient(var(--gold), transparent);
+}
+
+.tilt-ask {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--white);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  translate: -50% 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.3em;
+}
+
+@media (min-width: 761px) {
+  .hero {
+    display: grid;
+    align-items: center;
+    padding: calc(var(--top) + 12px) var(--edge) 84px;
+  }
+  .hero__copy {
+    display: grid;
+    gap: 28px;
+    width: min(52%, 660px);
+  }
+  .hero__title {
+    font-size: clamp(3.6rem, 6.5vw, 6.25rem);
+  }
+  .hero__lead {
+    max-width: 25em;
+    font-size: 1.1875rem;
+  }
+  .hero__cta {
+    margin-top: 8px;
+  }
+  .hero__art {
+    right: calc(var(--edge) - 2vw);
+    top: 50%;
+    width: min(47vw, 78vh, 680px);
+    aspect-ratio: 1;
+    translate: 0 -49%;
+  }
+}
+
+/* телефон: знакът горе, текстът и бутоните под палеца */
+@media (max-width: 760px) {
+  .hero {
+    display: grid;
+    grid-template-rows: minmax(clamp(112px, 27svh, 200px), 1fr) auto;
+    gap: 10px;
+    padding: calc(var(--top) + env(safe-area-inset-top, 0px)) var(--pad) calc(var(--bar) + var(--safe-b) + 18px);
+  }
+  .hero__art {
+    position: relative;
+    grid-row: 1;
+    min-height: 0;
+  }
+  .hero__sketch {
+    position: absolute;
+    inset: 0;
+  }
+  .hero__copy {
+    grid-row: 2;
+    display: grid;
+    gap: 14px;
+  }
+  .hero__title {
+    font-size: clamp(2.6rem, min(14.2vw, 8.4svh), 5rem);
+  }
+  .hero__lead {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .hero__cta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  .hero__cta .btn {
+    gap: 0.5em;
+    padding-inline: 0.7em;
+    font-size: 0.9375rem;
+  }
+  .hero__cue {
+    display: none;
+  }
+}
+
+@media (max-width: 374px) {
+  .hero__cta .btn {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 349px) {
+  .hero__cta .btn {
+    padding-inline: 0.8em;
+  }
+  .hero__cta .btn svg {
+    display: none;
+  }
+}
+
+/* влизане при зареждане: едно минаване по заглавието, после останалото */
+@media (prefers-reduced-motion: no-preference) {
+  .hero__title .line {
+    animation: wipe-box 900ms var(--ease-in-out) both;
+  }
+  .hero__title .line > span {
+    animation: wipe-text 900ms var(--ease-in-out) both;
+  }
+  .hero__title .line:nth-child(2),
+  .hero__title .line:nth-child(2) > span {
+    animation-delay: 140ms;
+  }
+  .hero__lead,
+  .hero__cta,
+  .rating,
+  .hero__cue {
+    animation: rise 620ms var(--ease-out) both;
+  }
+  .hero__lead {
+    animation-delay: 620ms;
+  }
+  .hero__cta {
+    animation-delay: 690ms;
+  }
+  .rating {
+    animation-delay: 760ms;
+  }
+  .hero__cue {
+    animation-delay: 1500ms;
+  }
+}
+
+@keyframes wipe-box {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes wipe-text {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* демонстрация */
+.demo {
+  position: relative;
+  z-index: 1;
+  scroll-margin-top: calc(var(--top) * -1);
+  height: 145vh;
+  height: calc(100lvh + 45vh);
+}
+
+.demo__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+}
+
+.demo__in {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+}
+
+/* елементът лежи точно върху стъклото в 3D сцената */
+.demo__window {
+  position: absolute;
+  aspect-ratio: 1.005 / 1.06;
+  touch-action: pan-y;
+  cursor: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* вариантът без WebGL: мръсният кадър е платно върху чистия */
+.demo__flat {
+  position: absolute;
+  max-width: none;
+  background-size: 100% 100%;
+}
+
+.plate {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 2.2%);
+  z-index: 2;
+  padding: 0.42em 1.15em 0.46em;
+  background: linear-gradient(176deg, #dcc48d, var(--gold) 45%, #a98a4d);
+  box-shadow: inset 0 0 0 1px rgb(255 244 214 / 0.5), 0 4px 14px rgb(0 0 0 / 0.45);
+  color: var(--navy);
+  font-size: clamp(0.8125rem, 1.1vw, 0.9375rem);
+  font-weight: 700;
+  line-height: 1.3;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.demo__hint {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  padding: 0.5em 1em;
+  background: rgb(1 7 23 / 0.78);
+  color: var(--white);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+/* надписите излизат, когато камерата стигне до стъклото */
+.plate {
+  transition: opacity 240ms ease;
+}
+
+.stage.is-live:not(.is-static) .demo:not(.is-here) :is(.plate, .demo__hint),
+.demo.is-touched .demo__hint {
+  opacity: 0;
+}
+
+.demo__copy {
+  position: absolute;
+  display: grid;
+}
+
+.demo__copy h2 {
+  font-size: clamp(2.3rem, 4.2vw, 3.9rem);
+}
+
+.demo__read {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter {
+  position: relative;
+  height: 1px;
+  background: var(--line-soft);
+}
+
+.meter i {
+  position: absolute;
+  inset: 0;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.demo__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.demo__done {
+  position: absolute;
+  inset: 0 auto auto 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 260ms var(--ease-out), transform 360ms var(--ease-out), visibility 0s 360ms;
+}
+
+.demo__text {
+  position: relative;
+  color: var(--muted);
+}
+
+.demo__ask {
+  transition: opacity 200ms ease;
+}
+
+.demo.is-clean .demo__ask {
+  opacity: 0;
+}
+
+.demo.is-clean .demo__done {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+@media (min-width: 761px) {
+  .demo__window {
+    right: calc(var(--edge) + 4%);
+    top: 50%;
+    height: min(66vh, 47vw, 660px);
+    translate: 0 -46%;
+  }
+  .demo__copy {
+    left: var(--edge);
+    top: 50%;
+    width: min(35vw, 430px);
+    gap: 26px;
+    translate: 0 -48%;
+  }
+}
+
+@media (max-width: 760px) {
+  .demo__in {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 14px;
+    padding: calc(var(--top) + env(safe-area-inset-top, 0px)) var(--pad) calc(var(--bar) + var(--safe-b) + 14px);
+    container: demo / size;
+  }
+  /* рамката около стъклото добавя още около една пета към височината му */
+  .demo__window {
+    position: relative;
+    grid-row: 1;
+    place-self: center;
+    height: min(80vw, 81%);
+  }
+  .demo__copy {
+    position: relative;
+    grid-row: 2;
+    gap: 12px;
+  }
+  .demo__copy h2 {
+    font-size: clamp(1.75rem, 8.6vw, 2.6rem);
+  }
+  .demo__text {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .demo__btns {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+  }
+  .demo__btns .btn {
+    min-height: 50px;
+    padding-inline: 0.5em;
+    font-size: 0.9375rem;
+  }
+  .demo__copy .fine {
+    font-size: 0.8125rem;
+  }
+}
+
+/* нисък телефон: прозорецът остава голям, а от текста остава нужното */
+@container demo (max-height: 730px) {
+  .demo__copy {
+    gap: 10px;
+  }
+  .demo__copy h2 {
+    font-size: clamp(1.6rem, 7.6vw, 2.2rem);
+  }
+  .demo__copy .fine {
+    display: none;
+  }
+}
+
+@container demo (max-height: 610px) {
+  .demo__text {
+    display: none;
+  }
+  .demo__hint {
+    padding: 0.4em 0.7em;
+    font-size: 0.8125rem;
+  }
+}
+
+/* легнал телефон */
+@media (min-width: 761px) and (max-height: 480px) {
+  .hero {
+    padding-block: calc(var(--top) + 6px) 16px;
+  }
+  .hero__copy {
+    gap: 12px;
+  }
+  .hero__title {
+    font-size: clamp(2.6rem, min(6.5vw, 14svh), 4rem);
+  }
+  .hero__lead {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .hero__cta {
+    margin-top: 0;
+  }
+  .hero__cta .btn,
+  .demo__btns .btn {
+    min-height: 46px;
+    padding-inline: 1em;
+  }
+  .hero__cue,
+  .demo__copy .fine {
+    display: none;
+  }
+  .hero__art {
+    top: calc(50% + var(--top) / 2);
+    width: min(44vw, calc(100svh - var(--top) - 14px));
+    translate: 0 -50%;
+  }
+  .demo__window {
+    top: calc(50% + var(--top) / 2);
+    height: calc((100svh - var(--top)) * 0.78);
+    translate: 0 -50%;
+  }
+  .demo__copy {
+    top: calc(50% + var(--top) / 2);
+    width: 46vw;
+    gap: 12px;
+    translate: 0 -50%;
+  }
+  .demo__copy h2 {
+    font-size: 2rem;
+  }
+  .demo__text {
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+}
+
+/* без 3D или без движение: двете части стават обикновени секции */
+.stage.is-static .stage__canvas {
+  display: none;
+}
+
+.stage.is-static .demo {
+  height: auto;
+}
+
+.stage.is-static .demo__pin {
+  position: relative;
+}
+
+.stage.is-static .demo__pin .stage__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  opacity: 1;
+}
+
+.no-canvas .demo__window {
+  cursor: default;
+}
+
+/* без JavaScript прозорецът е картина: лявата половина е „преди“, дясната е „след“ */
+html:not(.js) .demo {
+  height: auto;
+}
+
+html:not(.js) .demo__pin {
+  position: relative;
+}
+
+html:not(.js) .demo__window {
+  cursor: auto;
+}
+
+html:not(.js) .demo__window::before,
+html:not(.js) .demo__window::after {
+  content: "";
+  position: absolute;
+  left: -11.17%;
+  top: -10.56%;
+  width: 122.34%;
+  height: 121.51%;
+  background: url("../assets/img/prozorec-chist.webp") 0 0 / 100% 100% no-repeat;
+}
+
+html:not(.js) .demo__window::after {
+  background-image: url("../assets/img/prozorec-mrasen.webp");
+  clip-path: inset(0 50% 0 0);
+}
+
+html:not(.js) :is(.demo__hint, .demo__read, .demo__btns, .demo__ask, .demo__done) {
+  display: none;
+}
